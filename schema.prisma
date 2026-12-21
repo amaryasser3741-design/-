@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  BRAND
+  ADMIN
+}
+
+enum ItemStatus {
+  NEW
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(BUYER)
+  brand        Brand?   @relation(fields: [brandId], references: [id])
+  brandId      String?
+  orders       Order[]
+  createdAt    DateTime @default(now())
+}
+
+model Brand {
+  id             String    @id @default(cuid())
+  name           String
+  slug           String    @unique
+  description    String
+  logoUrl        String?
+  commissionRate Int       @default(15)
+  users          User[]
+  products       Product[]
+  adSpends       AdSpend[]
+  createdAt      DateTime  @default(now())
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  description String
+  price       Int
+  stock       Int
+  imageUrl    String?
+  sizes       String      @default("")
+  sizeChart   String?
+  brand       Brand       @relation(fields: [brandId], references: [id])
+  brandId     String
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+}
+
+model Order {
+  id        String      @id @default(cuid())
+  buyer     User        @relation(fields: [buyerId], references: [id])
+  buyerId   String
+  address   String
+  phone     String
+  payment   String      @default("COD")
+  source    String?
+  campaign  String?
+  items     OrderItem[]
+  createdAt DateTime    @default(now())
+}
+
+model OrderItem {
+  id         String     @id @default(cuid())
+  order      Order      @relation(fields: [orderId], references: [id])
+  orderId    String
+  product    Product    @relation(fields: [productId], references: [id])
+  productId  String
+  brandId    String
+  quantity   Int
+  unitPrice  Int
+  commission Int
+  size       String?
+  aiSize     String?
+  status     ItemStatus @default(NEW)
+
+  @@index([brandId])
+}
+
+model AdSpend {
+  id        String   @id @default(cuid())
+  brand     Brand    @relation(fields: [brandId], references: [id])
+  brandId   String
+  amount    Int
+  campaign  String
+  createdAt DateTime @default(now())
+}
